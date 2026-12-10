@@ -67,6 +67,16 @@ internal sealed class Settings
     public bool MultiFolderSplitSemicolon { get; set; }
     public bool MultiFolderNumbering { get; set; }
 
+    // ---- Letöltések ----
+    /// <summary>Állandó letöltési mappa (üres = a másik panel mappája).</summary>
+    public string DownloadDir { get; set; } = "";
+    public string DownloadLastDir { get; set; } = "";
+    public int DownloadMaxConcurrent { get; set; } = 3;
+    public int DownloadSegments { get; set; } = 8;
+    public long DownloadSpeedLimitKB { get; set; }
+    public bool DownloadNotify { get; set; } = true;
+    public bool DownloadAutoResume { get; set; } = true;
+
     /// <summary>A futó program beállításai (a fájlpanelek innen olvassák).</summary>
     [System.Text.Json.Serialization.JsonIgnore]
     public static Settings Current { get; set; } = new();

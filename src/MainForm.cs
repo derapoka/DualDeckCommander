@@ -10,6 +10,8 @@ namespace DualDeckCommander;
 internal sealed class MainForm : Form
 {
     private readonly Settings _settings;
+    private DownloadEngine? _downloads;
+    private DownloadsForm? _downloadsForm;
     private readonly FilePanel _left;
     private readonly FilePanel _right;
     private readonly SplitContainer _split;
@@ -123,6 +125,8 @@ internal sealed class MainForm : Form
         _toolbar.Items.Add(new ToolStripSeparator());
         Tool(Glyphs.Star, "Kedvencek", "Kedvenc mappák (Ctrl+D)", () => ShowFavoritesMenu(_active));
         Tool(Glyphs.NewTab, "Új fül", "Új fül (Ctrl+T)", () => _active.NewTab());
+        _toolbar.Items.Add(new ToolStripSeparator());
+        Tool(Glyphs.Download, "Letöltések", "Letöltéskezelő (Ctrl+J)", ShowDownloads);
         _toolbar.Items.Add(new ToolStripSeparator());
         Tool(Glyphs.Search, "Keresés", "Fájlok keresése (Alt+F7)", DoSearch);
         Tool(Glyphs.Console, "Parancssor", "Parancssor ebben a mappában", DoCmdHere);
@@ -274,6 +278,7 @@ internal sealed class MainForm : Form
     {
         base.OnShown(e);
         Activate(_left, true);
+        StartPendingDownloads();
     }
 
     protected override void OnResize(EventArgs e)
@@ -292,6 +297,24 @@ internal sealed class MainForm : Form
 
     protected override void OnFormClosing(FormClosingEventArgs e)
     {
+        if (_downloads != null)
+        {
+            int running = _downloads.Snapshot().Count(i => i.IsActive || i.Status == DownloadStatus.Queued);
+            if (running > 0 && e.CloseReason == CloseReason.UserClosing &&
+                Msg.Show(this,
+                    $"{running} letöltés még fut.\n\nKilépéskor megállnak, és a program következő indításakor " +
+                    (_settings.DownloadAutoResume ? "magától folytatódnak" : "a Letöltések ablakban folytathatók") +
+                    " ott, ahol abbamaradtak.\n\nKilépsz?",
+                    "Dual Deck Commander", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
+            {
+                e.Cancel = true;
+                return;
+            }
+            _downloads.Shutdown();
+            _downloadsForm?.Dispose();
+            _downloads.Dispose();
+            _downloads = null;
+        }
         _settings.LeftPath = _left.CurrentPath;
         _settings.RightPath = _right.CurrentPath;
         _settings.LeftSortColumn = _left.SortColumn;
@@ -410,6 +433,7 @@ internal sealed class MainForm : Form
             case Keys.Control | Keys.O: ShowSettings(); return true;
             case Keys.Control | Keys.D: ShowFavoritesMenu(_active); return true;
             case Keys.Control | Keys.G when inList: DoConvertGod(); return true;
+            case Keys.Control | Keys.J: ShowDownloads(); return true;
             case Keys.Control | Keys.T: _active.NewTab(); _active.FocusList(); return true;
             case Keys.Control | Keys.W: _active.CloseTab(); _active.FocusList(); return true;
             case Keys.Control | Keys.Tab: _active.CycleTab(1); _active.FocusList(); return true;
@@ -1427,9 +1451,89 @@ internal sealed class MainForm : Form
         _settings.ConfirmDelete = r.ConfirmDelete;
         _settings.RememberTabs = r.RememberTabs;
         _settings.ShowSplash = r.ShowSplash;
+        _settings.NewFolderAsk = r.NewFolderAsk;
+        _settings.DownloadDir = r.DownloadDir;
+        _settings.DownloadMaxConcurrent = r.DownloadMaxConcurrent;
+        _settings.DownloadSegments = r.DownloadSegments;
+        _settings.DownloadSpeedLimitKB = r.DownloadSpeedLimitKB;
+        _settings.DownloadNotify = r.DownloadNotify;
+        _settings.DownloadAutoResume = r.DownloadAutoResume;
+        ApplyDownloadSettings();
         _settings.Editor = string.IsNullOrWhiteSpace(r.Editor) ? "notepad.exe" : r.Editor;
         ApplySettings();
         _active.FocusList();
+    }
+
+    // =========================================================================
+    //  Letöltéskezelő
+    // =========================================================================
+
+    private static string DownloadStatePath => Path.Combine(Settings.FolderPath, "downloads.json");
+
+    private DownloadEngine Downloads
+    {
+        get
+        {
+            if (_downloads != null) return _downloads;
+            _downloads = new DownloadEngine(DownloadStatePath);
+            ApplyDownloadSettings();
+            return _downloads;
+        }
+    }
+
+    private void ApplyDownloadSettings()
+    {
+        if (_downloads == null) return;
+        _downloads.MaxConcurrent = Math.Clamp(_settings.DownloadMaxConcurrent, 1, 10);
+        _downloads.SegmentsPerFile = Math.Clamp(_settings.DownloadSegments, 1, 32);
+        _downloads.Limiter.BytesPerSecond = Math.Max(0, _settings.DownloadSpeedLimitKB) * 1024;
+        _downloads.Pump();
+    }
+
+    /// <summary>Induláskor: a kilépéskor megszakadt letöltések folytatása (ha be van kapcsolva).</summary>
+    private void StartPendingDownloads()
+    {
+        if (!File.Exists(DownloadStatePath)) return;
+        var engine = Downloads;
+        var pending = engine.Snapshot().Where(i => i.InterruptedByExit).ToList();
+        if (pending.Count == 0 || !_settings.DownloadAutoResume) return;
+        foreach (var i in pending) engine.Resume(i);
+    }
+
+    /// <summary>Hová kerüljön a letöltés alapból: beállított mappa → másik panel → Letöltések mappa.</summary>
+    private string DefaultDownloadDir()
+    {
+        if (!string.IsNullOrWhiteSpace(_settings.DownloadDir) && Directory.Exists(_settings.DownloadDir)) return _settings.DownloadDir;
+        if (!Other.InArchive && Directory.Exists(Other.CurrentPath)) return Other.CurrentPath;
+        if (!_active.InArchive && Directory.Exists(_active.CurrentPath)) return _active.CurrentPath;
+        if (!string.IsNullOrWhiteSpace(_settings.DownloadLastDir) && Directory.Exists(_settings.DownloadLastDir)) return _settings.DownloadLastDir;
+        return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
+    }
+
+    private void ShowDownloads()
+    {
+        if (_downloadsForm == null || _downloadsForm.IsDisposed)
+        {
+            _downloadsForm = new DownloadsForm(Downloads, _settings, DefaultDownloadDir, ShowDownloadInPanel);
+            _downloadsForm.DownloadFinished += OnDownloadFinished;
+        }
+        _downloadsForm.ShowAndFocus();
+    }
+
+    private void ShowDownloadInPanel(string dir, string? fileName)
+    {
+        if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal;
+        Activate();
+        if (!string.Equals(_active.CurrentPath, dir, StringComparison.OrdinalIgnoreCase)) _active.Navigate(dir, fileName);
+        else if (fileName != null) { _active.Reload(); _active.FocusName(fileName); }
+        _active.FocusList();
+    }
+
+    private void OnDownloadFinished(DownloadItem item)
+    {
+        foreach (var p in new[] { _left, _right })
+            if (!p.InArchive && string.Equals(p.CurrentPath.TrimEnd('\\'), item.Directory.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase))
+                p.Reload();
     }
 
     /// <summary>A beállítások alkalmazása a felületre, és mentés.</summary>
@@ -1667,6 +1771,8 @@ internal sealed class MainForm : Form
             new ToolStripSeparator(),
             Item("Archívum / lemezkép információ", null, ShowArchiveInfoForCursor),
             Item("Xbox ISO átalakítása GoD formátumra...", "Ctrl+G", DoConvertGod),
+            Item("Letöltések...", "Ctrl+J", ShowDownloads),
+            Item("Letöltés linkről...", null, () => { ShowDownloads(); _downloadsForm?.AddDialog(null); }),
             Item("Parancssor ebben a mappában", null, DoCmdHere),
         });
 
@@ -1834,6 +1940,7 @@ internal sealed class MainForm : Form
             "Enter – kérdés: böngészés (Xbox / Xbox 360) vagy csatolás meghajtóként\n" +
             "Ctrl+PgDn – azonnali böngészés kérdés nélkül\n" +
             "Ctrl+G – Xbox / Xbox 360 ISO átalakítása Games on Demand (GoD) formátumra\n" +
+            "Ctrl+J – letöltéskezelő (több link egyszerre, darabolt és folytatható letöltés)\n" +
             "Az archívumok és lemezképek csak olvashatók.\n\n" +
             "KÉPNÉZEGETŐ (jpg, jfif, png, bmp, gif, tif, ico, tga, webp, heic)\n" +
             "Enter / F3 egy képen – megnyitás,  ← → / görgő / kattintás a szélén – lapozás\n" +

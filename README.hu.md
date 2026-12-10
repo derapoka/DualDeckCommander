@@ -11,7 +11,7 @@ Kattints duplán a **`Telepito-keszitese.bat`** fájlra. Mindent elvégez:
 
 1. ha hiányzik, telepíti a szükséges ingyenes eszközöket (.NET 8 SDK, NSIS) a Windows `winget` programjával,
 2. lefordítja a programot (önálló exe – a célgépen nem kell hozzá .NET),
-3. elkészíti a telepítőt: **`dist\DualDeckCommander-0.7.0-telepito.exe`**, és megnyitja a mappát.
+3. elkészíti a telepítőt: **`dist\DualDeckCommander-0.8.0-telepito.exe`**, és megnyitja a mappát.
 
 Az első futás a letöltések miatt néhány percig tart, utána kb. egy perc.
 
@@ -33,9 +33,21 @@ Ezen kívül:
 - a Start menüben eltávolító parancsikon is van,
 - frissítéskor a korábbi telepítési mappát ajánlja fel,
 - az eltávolító mindent visszatesz (parancsikonok, fájltársítások, registry), a beállítások törlését megkérdezi,
-- csendes telepítés rendszergazdáknak: `DualDeckCommander-0.7.0-telepito.exe /S /D=D:\Programok\Dual Deck Commander`.
+- csendes telepítés rendszergazdáknak: `DualDeckCommander-0.8.0-telepito.exe /S /D=D:\Programok\Dual Deck Commander`.
 
 GitHubon a `.github/workflows/build.yml` minden feltöltés után elkészíti a telepítőt (Actions fül → artifact).
+
+## Letöltéskezelő (Ctrl+J)
+
+- **Több link egyszerre:** beillesztett lista vagy bármilyen szöveg (a program kiszedi belőle a http/https
+  címeket), az ablakra húzott linkek, vagy Ctrl+V a Letöltések ablakban.
+- **Darabolt letöltés:** fájlonként akár 16 kapcsolat, ha a szerver engedi – sokszor jóval gyorsabb.
+- **Szünet / folytatás**, a program újraindítása után is; hálózati hibánál automatikus újrapróbálás.
+- **Sor:** beállítható, hány letöltés fusson egyszerre; közös **sebességkorlát**.
+- Fájlnév a szerver válaszából, a linkből vagy a link `#név` részéből; opcionális **SHA-256** ellenőrzés.
+- A cél alapból a másik panel mappája, a kész fájl azonnal megjelenik a panelben; értesítés a végén.
+- Beállítások: *Beállítások → Letöltések*. Csak közvetlen fájllinkek tölthetők le – ha a link weboldalra
+  mutat, a program jelzi.
 
 ## Újdonságok a 0.5-ös verzióban
 

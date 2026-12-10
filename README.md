@@ -51,6 +51,16 @@ Windows 10 / 11, 64-bit. No .NET installation needed. Freeware.
 ZIP (including old DOS code-page names), RAR 1.5 – 5.x, 7-Zip, LHA, LZX – browse inside like a
 folder, view, extract selected files or whole archives (several at once, each into its own folder).
 
+### Download manager (Ctrl+J)
+- **Many links at once** – paste a list (or any text: the http/https links are picked out), drag links
+  onto the window, or press Ctrl+V in it
+- **Segmented downloading** – up to 16 connections per file where the server supports it
+- **Pause / resume**, even after restarting the program; automatic retry on network errors
+- **Queue** with a configurable number of simultaneous downloads, global **speed limit**
+- File name from the server, the URL, or the `#name` part of the link; optional **SHA-256** check
+- Downloads go to the other panel's folder by default; finished files appear in the panel right away
+- Direct file links only – a link that points to a web page is detected and reported
+
 ### Built-in image viewer
 Just the picture, no clutter: page through all images of a folder (or archive) with the arrow
 keys or mouse wheel, zoom, rotate, full screen. JPEG/JFIF, PNG, BMP, GIF (animated), TIFF, ICO,

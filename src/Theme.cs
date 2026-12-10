@@ -404,6 +404,13 @@ internal static class Glyphs
     public const char Info = '\uE946';
     public const char Star = '\uE734';
     public const char NewTab = '\uECCD';
+    public const char Download = '\uE896';
+    public const char Play = '\uE768';
+    public const char Pause = '\uE769';
+    public const char Add = '\uE710';
+    public const char Delete = '\uE74D';
+    public const char Clear = '\uE894';
+    public const char OpenFolder = '\uE838';
 
     private static readonly string? FontName = FindFont();
 

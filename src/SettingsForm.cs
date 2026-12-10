@@ -259,6 +259,40 @@ internal sealed class SettingsForm : Form
         Check(work, "Fülek megjegyzése kilépéskor", () => w.RememberTabs, v => w.RememberTabs = v);
         Check(work, "Indítóképernyő megjelenítése induláskor", () => w.ShowSplash, v => w.ShowSplash = v);
 
+        // ---- Letöltések ----
+        var dl = NewPage("Letöltések", "Letöltések");
+        var dlLabel = new Label { Text = "Letöltési mappa:", AutoSize = true, Anchor = AnchorStyles.Left, Margin = new Padding(0, S(8), S(16), S(6)) };
+        var dlRow = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = Padding.Empty };
+        var dlDir = new TextBox { Width = S(300), Margin = new Padding(0, S(4), S(6), S(4)), PlaceholderText = "(üres = a másik panel mappája)" };
+        var dlBrowse = new Button { Text = "Tallózás...", AutoSize = true, Margin = new Padding(0, S(2), 0, S(2)) };
+        void LoadDl() => dlDir.Text = w.DownloadDir;
+        LoadDl();
+        _loaders.Add(LoadDl);
+        dlDir.TextChanged += (_, _) => w.DownloadDir = dlDir.Text.Trim().Trim('"');
+        dlBrowse.Click += (_, _) =>
+        {
+            using var d = new FolderBrowserDialog { Description = "Letöltési mappa", UseDescriptionForTitle = true, ShowNewFolderButton = true };
+            if (Directory.Exists(dlDir.Text)) d.SelectedPath = dlDir.Text;
+            if (d.ShowDialog(this) == DialogResult.OK) dlDir.Text = d.SelectedPath;
+        };
+        dlRow.Controls.Add(dlDir);
+        dlRow.Controls.Add(dlBrowse);
+        dl.Controls.Add(dlLabel);
+        dl.Controls.Add(dlRow);
+        Hint(dl, "Üresen hagyva a letöltés a másik panelben megnyitott mappába kerül (ezt minden letöltésnél módosíthatod).");
+        Spacer(dl);
+        Choice(dl, "Egyszerre futó letöltések:", new[] { ("1", "1"), ("2", "2"), ("3", "3"), ("4", "4"), ("5", "5"), ("6", "6"), ("8", "8") },
+            () => w.DownloadMaxConcurrent.ToString(), v => w.DownloadMaxConcurrent = int.Parse(v));
+        Choice(dl, "Kapcsolatok fájlonként:", new[] { ("1 (nincs darabolás)", "1"), ("2", "2"), ("4", "4"), ("8 (ajánlott)", "8"), ("12", "12"), ("16", "16") },
+            () => w.DownloadSegments.ToString(), v => w.DownloadSegments = int.Parse(v));
+        Choice(dl, "Sebességkorlát:", new[] { ("Korlátlan", "0"), ("500 KB/s", "500"), ("1 MB/s", "1024"), ("2 MB/s", "2048"), ("5 MB/s", "5120"), ("10 MB/s", "10240"), ("20 MB/s", "20480"), ("50 MB/s", "51200") },
+            () => w.DownloadSpeedLimitKB.ToString(), v => w.DownloadSpeedLimitKB = long.Parse(v));
+        Hint(dl, "A több kapcsolat sokszor gyorsabb, de néhány szerver korlátozza a kapcsolatok számát.");
+        Spacer(dl);
+        Check(dl, "Értesítés, ha egy letöltés elkészült", () => w.DownloadNotify, v => w.DownloadNotify = v);
+        Check(dl, "Félbehagyott letöltések folytatása induláskor", () => w.DownloadAutoResume, v => w.DownloadAutoResume = v,
+            "A kilépéskor futó letöltések a következő indításkor ott folytatódnak, ahol abbamaradtak.");
+
         // ---- Programok ----
         var progs = NewPage("Programok", "Programok");
         var l = new Label { Text = "Szerkesztő (F4):", AutoSize = true, Anchor = AnchorStyles.Left, Margin = new Padding(0, S(8), S(16), S(6)) };

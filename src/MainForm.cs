@@ -433,6 +433,7 @@ internal sealed class MainForm : Form
             case Keys.Control | Keys.O: ShowSettings(); return true;
             case Keys.Control | Keys.D: ShowFavoritesMenu(_active); return true;
             case Keys.Control | Keys.G when inList: DoConvertGod(); return true;
+            case Keys.Control | Keys.Shift | Keys.G when inList: DoBuildXiso(); return true;
             case Keys.Control | Keys.J: ShowDownloads(); return true;
             case Keys.Control | Keys.T: _active.NewTab(); _active.FocusList(); return true;
             case Keys.Control | Keys.W: _active.CloseTab(); _active.FocusList(); return true;
@@ -510,6 +511,7 @@ internal sealed class MainForm : Form
             case "browse": _active.BrowseCursorContainer(); break;
             case "extract": DoExtractArchives(); break;
             case "god": DoConvertGod(); break;
+            case "xiso": DoBuildXiso(); break;
             case "mount": if (_active.CursorEntry is { IsDiscImage: true } m) MountImage(m.FullPath); break;
             case "unmount": if (_active.CursorEntry is { IsDiscImage: true } u) UnmountImage(u.FullPath); break;
             case "vinfo": ShowArchiveInfoForCursor(); break;
@@ -1158,6 +1160,79 @@ internal sealed class MainForm : Form
     }
 
     /// <summary>Ctrl+G: kijelölt Xbox / Xbox 360 lemezképek átalakítása Games on Demand formátumra.</summary>
+    /// <summary>Ctrl+Shift+G: Xbox / Xbox 360 lemezkép (XISO) készítése a kibontott játék mappájából.</summary>
+    private void DoBuildXiso()
+    {
+        if (_active.InArchive)
+        {
+            Msg.Show(this, "Archívumban lévő mappából nem lehet lemezképet készíteni – előbb bontsd ki.",
+                "Xbox lemezkép", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            return;
+        }
+        var cur = _active.CursorEntry;
+        string src = cur is { IsDirectory: true, IsParent: false } ? cur.FullPath : _active.CurrentPath;
+        if (Path.GetPathRoot(src)?.TrimEnd('\\') == src.TrimEnd('\\'))
+        {
+            Msg.Show(this, "Egy teljes meghajtóból nem készíthető lemezkép – állj a játék mappájára.",
+                "Xbox lemezkép", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            return;
+        }
+
+        XisoBuilder.Plan plan;
+        Cursor = Cursors.WaitCursor;
+        try { plan = XisoBuilder.CreatePlan(src); }
+        catch (Exception ex) when (ex is InvalidDataException or IOException or UnauthorizedAccessException)
+        {
+            Cursor = Cursors.Default;
+            Msg.Show(this, ex.Message, "Xbox lemezkép", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            return;
+        }
+        finally { Cursor = Cursors.Default; }
+        var game = XboxIso.ProbeGameFolder(src);
+
+        // alapértelmezett cél: a másik panel mappája (vagy a forrás szülője), a mappa nevével
+        string outDir = !Other.InArchive && Directory.Exists(Other.CurrentPath) ? Other.CurrentPath : Path.GetDirectoryName(src)!;
+        string srcFull = Path.GetFullPath(src).TrimEnd('\\') + "\\";
+        if ((Path.GetFullPath(outDir).TrimEnd('\\') + "\\").StartsWith(srcFull, StringComparison.OrdinalIgnoreCase))
+            outDir = Path.GetDirectoryName(src.TrimEnd('\\'))!;
+        string defOut = Path.Combine(outDir, DownloadEngine.SanitizeFileName(new DirectoryInfo(src).Name) + ".iso");
+
+        using var form = new XisoForm(src, plan, game, defOut, _settings.XisoShowResult);
+        if (form.ShowDialog(this) != DialogResult.OK) { _active.FocusList(); return; }
+        string output = Path.GetFullPath(form.OutputPath);
+        _settings.XisoShowResult = form.ShowResult;
+        _settings.Save();
+
+        if (File.Exists(output) &&
+            Msg.Show(this, $"Már létezik:\n{output}\n\nFelülírod?", "Xbox lemezkép",
+                MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
+            return;
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(output)!);
+            var drive = new DriveInfo(Path.GetPathRoot(output)!);
+            long need = plan.ImageSize - (File.Exists(output) ? new FileInfo(output).Length : 0);
+            if (drive.IsReady && drive.AvailableFreeSpace < need &&
+                Msg.Show(this,
+                    $"Valószínűleg nem lesz elég hely a célmeghajtón.\n\nSzükséges: {FilePanel.FormatBytes(plan.ImageSize)}\n" +
+                    $"Szabad: {FilePanel.FormatBytes(drive.AvailableFreeSpace)}\n\nMégis megpróbálod?",
+                    "Xbox lemezkép", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes)
+                return;
+        }
+        catch { /* hálózati meghajtó stb. */ }
+
+        bool done = ProgressForm.RunBuildXiso(this, plan, output);
+        if (done && form.ShowResult && !Other.InArchive)
+            Other.Navigate(Path.GetDirectoryName(output)!, Path.GetFileName(output));
+        RefreshAll();
+        if (done && form.ConvertToGod && File.Exists(output))
+        {
+            DoConvertGod(new FileEntry { Name = Path.GetFileName(output), FullPath = output, Modified = DateTime.Now });
+            return;
+        }
+        _active.FocusList();
+    }
+
     private void DoConvertGod() => DoConvertGod(null);
 
     private void DoConvertGod(FileEntry? only)
@@ -1771,6 +1846,7 @@ internal sealed class MainForm : Form
             new ToolStripSeparator(),
             Item("Archívum / lemezkép információ", null, ShowArchiveInfoForCursor),
             Item("Xbox ISO átalakítása GoD formátumra...", "Ctrl+G", DoConvertGod),
+            Item("Xbox lemezkép (ISO) készítése mappából...", "Ctrl+Shift+G", DoBuildXiso),
             Item("Letöltések...", "Ctrl+J", ShowDownloads),
             Item("Letöltés linkről...", null, () => { ShowDownloads(); _downloadsForm?.AddDialog(null); }),
             Item("Parancssor ebben a mappában", null, DoCmdHere),
@@ -1940,6 +2016,7 @@ internal sealed class MainForm : Form
             "Enter – kérdés: böngészés (Xbox / Xbox 360) vagy csatolás meghajtóként\n" +
             "Ctrl+PgDn – azonnali böngészés kérdés nélkül\n" +
             "Ctrl+G – Xbox / Xbox 360 ISO átalakítása Games on Demand (GoD) formátumra\n" +
+            "Ctrl+Shift+G – Xbox / Xbox 360 lemezkép (ISO) készítése a kibontott játék mappájából\n" +
             "Ctrl+J – letöltéskezelő (több link egyszerre, darabolt és folytatható letöltés)\n" +
             "Az archívumok és lemezképek csak olvashatók.\n\n" +
             "KÉPNÉZEGETŐ (jpg, jfif, png, bmp, gif, tif, ico, tga, webp, heic)\n" +

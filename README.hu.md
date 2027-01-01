@@ -11,7 +11,7 @@ Kattints duplán a **`Telepito-keszitese.bat`** fájlra. Mindent elvégez:
 
 1. ha hiányzik, telepíti a szükséges ingyenes eszközöket (.NET 8 SDK, NSIS) a Windows `winget` programjával,
 2. lefordítja a programot (önálló exe – a célgépen nem kell hozzá .NET),
-3. elkészíti a telepítőt: **`dist\DualDeckCommander-0.8.0-telepito.exe`**, és megnyitja a mappát.
+3. elkészíti a telepítőt: **`dist\DualDeckCommander-0.9.0-telepito.exe`**, és megnyitja a mappát.
 
 Az első futás a letöltések miatt néhány percig tart, utána kb. egy perc.
 
@@ -33,7 +33,7 @@ Ezen kívül:
 - a Start menüben eltávolító parancsikon is van,
 - frissítéskor a korábbi telepítési mappát ajánlja fel,
 - az eltávolító mindent visszatesz (parancsikonok, fájltársítások, registry), a beállítások törlését megkérdezi,
-- csendes telepítés rendszergazdáknak: `DualDeckCommander-0.8.0-telepito.exe /S /D=D:\Programok\Dual Deck Commander`.
+- csendes telepítés rendszergazdáknak: `DualDeckCommander-0.9.0-telepito.exe /S /D=D:\Programok\Dual Deck Commander`.
 
 GitHubon a `.github/workflows/build.yml` minden feltöltés után elkészíti a telepítőt (Actions fül → artifact).
 
@@ -130,6 +130,20 @@ Enter egy `.iso` fájlon – a program megkérdezi:
 - **Leválasztás** – a csatolt lemezkép leválasztása.
 
 Kérdés nélküli böngészés: **Ctrl+PgDn**.
+
+### Lemezkép készítése mappából (Ctrl+Shift+G)
+
+A kibontott Xbox vagy Xbox 360 játék mappájából újra lemezkép (XISO) készül – a szerkezet
+megegyezik az extract-xiso programéval, a fájlok változtatás nélkül kerülnek bele (nincs XBE-módosítás).
+
+- Indítás: állj a játék mappájára (vagy lépj bele), majd **Ctrl+Shift+G**, a helyi menü
+  *Xbox lemezkép (ISO) készítése…* pontja, vagy *Parancsok → Xbox lemezkép (ISO) készítése mappából…*.
+- A default.xex / default.xbe alapján felismeri a platformot és a játék nevét; ha nincs
+  indítófájl a gyökérben, figyelmeztet.
+- A cél alapból a másik panel mappája, a mappa nevével; szabadhely-ellenőrzés, felülírás előtt kérdez.
+- Xbox 360 játéknál kérésre rögtön **GoD formátumra** is alakítja.
+- A Thumbs.db / desktop.ini fájlokat kihagyja; a kis- és nagybetűben ütköző neveket és a 4 GB-nál
+  nagyobb fájlokat (amit az Xbox fájlrendszer nem tud tárolni) előre jelzi.
 
 ### Átalakítás Games on Demand (GoD) formátumra
 

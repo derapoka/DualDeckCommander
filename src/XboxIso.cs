@@ -78,6 +78,39 @@ internal sealed class XboxIso : VirtualFsBase
         ReadExecutableInfo();
     }
 
+    /// <summary>Csak az indítófájl vizsgálatához (lemezkép nélkül).</summary>
+    private XboxIso() : base("")
+    {
+        _stream = null!;
+        Root = new VEntry { IsDirectory = true };
+    }
+
+    /// <summary>
+    /// Kibontott játékmappa vizsgálata: a gyökérben lévő default.xex / default.xbe alapján
+    /// a platform, a Title ID és a játék neve. Null, ha nincs indítófájl.
+    /// </summary>
+    public static (string Platform, uint TitleId, string? Title)? ProbeGameFolder(string dir)
+    {
+        try
+        {
+            string? Find(string name) => Directory.EnumerateFiles(dir)
+                .FirstOrDefault(f => System.IO.Path.GetFileName(f).Equals(name, StringComparison.OrdinalIgnoreCase));
+            string? xex = Find("default.xex"), xbe = xex == null ? Find("default.xbe") : null;
+            string? exe = xex ?? xbe;
+            if (exe == null) return null;
+            byte[] head;
+            using (var fs = File.OpenRead(exe))
+            {
+                head = new byte[(int)Math.Min(fs.Length, 256 * 1024)];
+                fs.ReadExactly(head);
+            }
+            var probe = new XboxIso();
+            if (xex != null) probe.ParseXex(head); else probe.ParseXbe(head);
+            return (xex != null ? "Xbox 360" : "Xbox", probe.Exec?.TitleId ?? 0, probe.TitleName);
+        }
+        catch { return null; }
+    }
+
     public static bool HasIsoExtension(string path)
     {
         string ext = System.IO.Path.GetExtension(path);

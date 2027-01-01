@@ -58,6 +58,7 @@ internal sealed class Settings
     public string GodOutputDir { get; set; } = "";
     public bool GodTrim { get; set; } = true;
     public bool GodShowResult { get; set; } = true;
+    public bool XisoShowResult { get; set; } = true;
 
     // ---- Új mappa (F7) ----
     /// <summary>F7-nél megkérdezi: egy mappa vagy több (szövegből).</summary>

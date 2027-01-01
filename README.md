@@ -33,6 +33,9 @@ Windows 10 / 11, 64-bit. No .NET installation needed. Freeware.
   from a built-in database of ~4,900 titles, optional trimming of unused space, free-space
   check, clean-up on cancel. Works for original Xbox titles too. Output is byte-identical to
   [iso2god-rs](https://github.com/iliazeus/iso2god-rs).
+- **Build an ISO from a folder** (Ctrl+Shift+G) – turn an extracted Xbox or Xbox 360 game back into an
+  XISO image (same layout as extract-xiso; files are stored unchanged, no XBE patching). Detects the
+  game from default.xex / default.xbe, checks free space, and can convert a 360 image to GoD right after.
 - **Mount / unmount** any ISO as a drive with one keypress (Windows' built-in mounting).
 
 ![Xbox 360 ISO browsing](docs/screenshots/xbox-iso.png)
@@ -138,6 +141,7 @@ images you work with, and for complying with applicable copyright law.
 
 - [SharpCompress](https://github.com/adamhathcock/sharpcompress) (MIT) – RAR and 7-Zip
 - [iso2god-rs](https://github.com/iliazeus/iso2god-rs) by Ilia Pozdnyakov (MIT) – GoD header template and title database
+- XISO layout follows [extract-xiso](https://github.com/XboxDev/extract-xiso) (XboxDev), used as the reference for testing
 - DMS decoder based on Teemu Suutari's [ancient](https://github.com/temisu/ancient) (BSD)
 - LHA decoder follows Haruhiko Okumura's ar002 / LZHUF; LZX decoder follows unlzx.c (Erik Meusel, Dan Fraser)
 

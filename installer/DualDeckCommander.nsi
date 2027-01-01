@@ -15,7 +15,7 @@ SetCompressor /SOLID lzma
 !define UNINSTKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\DualDeckCommander"
 !define PROGID    "DualDeckCommander.Image"
 !ifndef VERSION
-  !define VERSION "0.8.0"
+  !define VERSION "0.9.0"
 !endif
 !ifndef SOURCEDIR
   !define SOURCEDIR "..\publish-installer"

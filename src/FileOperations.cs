@@ -448,6 +448,21 @@ internal sealed class FileOperations
     }
 
     /// <summary>Teljes archívumok kibontása (Alt+F9). Több archívumnál mindegyik saját almappába kerül.</summary>
+    /// <summary>Xbox lemezkép (XISO) készítése egy mappából.</summary>
+    public void RunBuildXiso(XisoBuilder.Plan plan, string outputPath)
+    {
+        TotalBytes = plan.FileBytes;
+        ItemsTotal = plan.FileCount;
+        CurrentTarget = outputPath;
+        string last = "";
+        XisoBuilder.Write(plan, outputPath, (src, done) =>
+        {
+            if (src != last) { if (last.Length > 0) ItemsDone++; last = src; CurrentSource = src; FileBytesDone = 0; }
+            TotalBytesDone = done;
+        }, _ct);
+        ItemsDone = ItemsTotal;
+    }
+
     /// <summary>Xbox lemezképek átalakítása GoD formátumra (a tervek előre elkészültek).</summary>
     public void RunGod(IReadOnlyList<GodConverter.Plan> plans)
     {

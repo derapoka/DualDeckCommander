@@ -46,6 +46,10 @@ internal sealed class ProgressForm : Form
     public static bool RunExtractArchives(IWin32Window owner, IReadOnlyList<string> archives, string targetDir, bool subfolders) =>
         Show(owner, "Kibontás", false, ops => ops.RunExtractArchives(archives, targetDir, subfolders));
 
+    /// <summary>Xbox lemezkép készítése mappából.</summary>
+    public static bool RunBuildXiso(IWin32Window owner, XisoBuilder.Plan plan, string outputPath) =>
+        Show(owner, "Xbox lemezkép készítése", false, ops => ops.RunBuildXiso(plan, outputPath));
+
     /// <summary>Átalakítás Games on Demand formátumra.</summary>
     public static bool RunGod(IWin32Window owner, IReadOnlyList<GodConverter.Plan> plans) =>
         Show(owner, "Átalakítás GoD formátumra", false, ops => ops.RunGod(plans));

@@ -1371,6 +1371,7 @@ internal sealed class FilePanel : UserControl, IThemed
         var mount = Add("Csatolás meghajtóként", "mount");
         var unmount = Add("Leválasztás", "unmount");
         var god = Add("Átalakítás GoD formátumra...", "god", "Ctrl+G");
+        var xiso = Add("Xbox lemezkép (ISO) készítése...", "xiso", "Ctrl+Shift+G");
         var openWith = Add("Megnyitás ezzel...", "openwith");
         Add("Nézőke", "view", "F3");
         Add("Szerkesztés", "edit", "F4");
@@ -1398,6 +1399,7 @@ internal sealed class FilePanel : UserControl, IThemed
             browse.Visible = browsable;
             extract.Visible = browsable || inArc;
             mount.Visible = unmount.Visible = god.Visible = disc;
+            xiso.Visible = !inArc && cur is { IsDirectory: true, IsParent: false };
             info.Visible = inArc || browsable;
             props.Visible = !inArc;
             foreach (var it in new[] { openWith, cut, clip, paste, move, rename, del })
